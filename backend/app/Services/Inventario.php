@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 class Inventario
 {
+    public function __construct(private Auditoria $auditoria) {}
+
     public function bloquear(array $ids): Collection
     {
         return Producto::whereKey($ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
@@ -41,13 +43,14 @@ class Inventario
         }
     }
 
-    public function operacion(array $lineas, string $tipo, string $motivo, int $usuario): void
+    public function operacion(array $lineas, string $tipo, string $motivo, int $usuario): string
     {
         $referencia = 'inventario:'.Str::uuid();
         DB::transaction(function () use ($lineas, $tipo, $motivo, $usuario, $referencia) {
             $productos = $this->bloquear(array_column($lineas, 'producto_id'));
             foreach ($lineas as $linea) {
                 $producto = $productos->get((int) $linea['producto_id']);
+                $antes = $producto->only(['stock_actual', 'costo_promedio']);
                 if ($tipo === 'INVENTARIO_INICIAL' && ($producto->stock_actual !== 0
                     || MovimientoInventario::where('producto_id', $producto->id)->exists())) {
                     $this->error($producto, 'El inventario inicial solo se registra una vez y antes de cualquier movimiento.');
@@ -58,8 +61,13 @@ class Inventario
                 } else {
                     $this->entrada($producto, $linea, $tipo, $motivo, $usuario, referencia: $referencia);
                 }
+                $this->auditoria->registrar('inventario', $tipo, 'producto', $producto->id, $usuario,
+                    $antes, $producto->only(['stock_actual', 'costo_promedio']) + ['referencia' => $referencia],
+                    motivo: $tipo === 'INVENTARIO_INICIAL' ? 'ALTA_INICIAL' : 'MOTIVO_EN_MOVIMIENTOS');
             }
         }, 3);
+
+        return $referencia;
     }
 
     public function entrada(Producto $producto, array $linea, string $tipo, string $motivo, int $usuario, ?int $detalle = null, ?string $referencia = null): void
@@ -74,6 +82,7 @@ class Inventario
         $cantidad = (int) $linea['cantidad'];
         $costo = (string) $linea['costo_unitario'];
         $antes = $producto->stock_actual;
+        $costoAnterior = $producto->costo_promedio;
         if ($antes + $cantidad > 2147483647) {
             $this->error($producto, 'El stock excede el máximo admitido.');
         }
@@ -101,9 +110,11 @@ class Inventario
         }
 
         $producto->save();
+        $this->registrarCosto($producto, $costoAnterior, $usuario, $tipo, $referencia ?? "detalle_compra:{$detalle}",
+            $producto->requiere_serie ? $costo : null, $producto->requiere_serie ? $cantidad - $existentes->count() : 0);
     }
 
-    public function salida(Producto $producto, array $linea, string $tipo, string $motivo, int $usuario, ?int $detalle = null, ?string $referencia = null): Collection
+    public function salida(Producto $producto, array $linea, string $tipo, string $motivo, int $usuario, ?int $detalle = null, ?string $referencia = null, ?string $costoRestaurado = null): Collection
     {
         $this->consistenciaSerial($producto);
         $this->validarSeries($producto, $linea, true);
@@ -113,6 +124,7 @@ class Inventario
         }
 
         $unidades = collect();
+        $costoAnterior = $producto->costo_promedio;
         if ($producto->requiere_serie) {
             $unidades = UnidadProducto::where('producto_id', $producto->id)
                 ->whereIn('serie', $linea['series'])->orderBy('id')->lockForUpdate()->get();
@@ -127,7 +139,11 @@ class Inventario
             }
         }
 
+        if ($costoRestaurado !== null) {
+            $producto->costo_promedio = $costoRestaurado;
+        }
         $producto->save();
+        $this->registrarCosto($producto, $costoAnterior, $usuario, $tipo, $referencia ?? "detalle_compra:{$detalle}");
 
         return $unidades;
     }
@@ -156,6 +172,19 @@ class Inventario
     public static function redondear(string $valor, int $escala): string
     {
         return bcadd($valor, '0.'.str_repeat('0', $escala).'5', $escala);
+    }
+
+    private function registrarCosto(Producto $producto, string $anterior, int $usuario, string $tipo, string $referencia,
+        ?string $costoSeries = null, int $seriesNuevas = 0): void
+    {
+        if (bccomp($anterior, $producto->costo_promedio, 6) !== 0 || $seriesNuevas > 0) {
+            $datos = ['costo_promedio' => $producto->costo_promedio, 'referencia' => $referencia];
+            if ($seriesNuevas > 0) {
+                $datos += ['costo_unitario_series' => $costoSeries, 'unidades_nuevas' => $seriesNuevas];
+            }
+            $this->auditoria->registrar('inventario', 'COSTO_REGISTRADO', 'producto', $producto->id, $usuario,
+                ['costo_promedio' => $anterior], $datos, $tipo);
+        }
     }
 
     private function movimiento(Producto $producto, int $cantidad, string $tipo, string $motivo, int $usuario, ?int $unidad, ?int $detalle, ?string $referencia): void

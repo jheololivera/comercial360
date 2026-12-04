@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Services\ArchivoCatalogo;
+use App\Services\Auditoria;
 use App\Services\Catalogo;
 use App\Services\ExportacionCatalogo;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -45,7 +48,7 @@ class CatalogoArchivoController extends Controller
         ]);
     }
 
-    public function import(Request $request, ArchivoCatalogo $archivos, Catalogo $catalogo)
+    public function import(Request $request, ArchivoCatalogo $archivos, Catalogo $catalogo, Auditoria $auditoria)
     {
         $request->validate(['digest' => ['required', 'string', 'size:64'], 'confirmar' => ['accepted']]);
         $file = $this->archivo($request);
@@ -59,7 +62,13 @@ class CatalogoArchivoController extends Controller
         }
 
         $rows = $archivos->analizar($file);
-        $count = $archivos->importar($rows, $catalogo);
+        $count = DB::transaction(function () use ($rows, $archivos, $catalogo, $auditoria, $request) {
+            $count = $archivos->importar($rows, $catalogo);
+            $auditoria->registrar('catalogo', 'IMPORTACION_CONFIRMADA', 'lote_catalogo', (string) Str::uuid(),
+                $request->user()->id, despues: ['filas' => $count]);
+
+            return $count;
+        });
         $request->session()->forget('catalogo.vista_previa');
 
         return response()->json(['importados' => $count], 201);

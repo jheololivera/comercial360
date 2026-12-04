@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router'
 import { currentUser, errorMessage, signOut, watchSession } from './api'
 import Dashboard from './Dashboard'
+import Auditoria from './Auditoria'
 import Reportes from './Reportes'
 import Login from './Login'
 import Products from './Products'
@@ -60,6 +61,7 @@ function Workspace({ user, onLogout, onAccountChange }) {
             ['/clientes', 'Clientes', 'people'],
             ['/negocio', 'Negocio', 'gear'],
             ['/reportes', 'Reportes', 'bar-chart'],
+            ['/auditoria', 'Auditoría', 'journal-text'],
           ].map(([path, title, icon]) => (
             <NavLink key={path} to={path} className="sidebar-link" aria-label={title} title={title} onClick={() => setMobileOpen(false)}>
               <Icon name={icon} /><span className="sidebar-label">{title}</span>
@@ -102,6 +104,7 @@ function Workspace({ user, onLogout, onAccountChange }) {
           <Routes>
             <Route path="/" element={<Dashboard key={user.id + ':' + user.role} isAdmin={isAdmin} />} />
             <Route path="/reportes/:tipo?" element={isAdmin ? <Reportes /> : <Navigate to="/" replace />} />
+            <Route path="/auditoria" element={isAdmin ? <Auditoria /> : <Navigate to="/" replace />} />
             <Route path="/iniciar-sesion" element={<Navigate to="/" replace />} />
             <Route path="/usuarios" element={isAdmin ? <Users onAccountChange={onAccountChange} /> : <Navigate to="/" replace />} />
             <Route path="/productos" element={<Products isAdmin={isAdmin} />} />

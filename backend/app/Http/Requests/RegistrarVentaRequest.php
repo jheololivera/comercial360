@@ -15,7 +15,7 @@ class RegistrarVentaRequest extends FormRequest
         return [
             'clave' => ['required', 'uuid'],
             'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
-            'moneda' => ['sometimes', Rule::in(['BOB', 'USD', 'EUR', 'PEN', 'BRL', 'ARS'])],
+            'moneda' => ['sometimes', Rule::in(['BOB'])],
             'total' => ['missing'],
             'lineas' => ['required', 'array', 'list', 'min:1', 'max:100'],
             'lineas.*' => ['required', 'array:producto_id,cantidad,precio_unitario,series'],
@@ -29,6 +29,21 @@ class RegistrarVentaRequest extends FormRequest
             'pago.recibido' => $efectivo ? ['required', 'regex:/^\d{1,18}(?:\.\d{1,2})?$/'] : ['missing'],
             'pago.confirmado' => $efectivo ? ['missing'] : ['accepted'],
             'pago.referencia' => $efectivo ? ['missing'] : ['nullable', 'string', 'max:120'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'moneda.in' => 'Las nuevas ventas se registran en BOB.',
+            'cliente_id.exists' => 'El cliente seleccionado ya no está disponible.',
+            'lineas.required' => 'Agrega al menos un producto a la venta.',
+            'lineas.*.producto_id.exists' => 'Uno de los productos seleccionados ya no está disponible.',
+            'lineas.*.cantidad.*' => 'Revisa la cantidad de cada producto.',
+            'lineas.*.precio_unitario.*' => 'Ingresa un precio válido de hasta dos decimales.',
+            'pago.recibido.required' => 'Ingresa el importe recibido en efectivo.',
+            'pago.recibido.regex' => 'Ingresa un importe válido de hasta dos decimales.',
+            'pago.confirmado.accepted' => 'Confirma que verificaste el cobro por QR.',
         ];
     }
 }

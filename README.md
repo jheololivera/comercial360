@@ -1,6 +1,6 @@
 # Comercial360
 
-Sistema de gestión comercial para negocios en Bolivia. Incluye una API Laravel 12, un frontend React 19 con Bootstrap, gestión de usuarios y catálogo de productos.
+Sistema de gestión comercial en BOB para negocios en Bolivia. Incluye una API Laravel 12, un frontend React 19 con Bootstrap, catálogo, compras, inventario, ventas, reportes y auditoría.
 
 ## Arranque local en PowerShell
 
@@ -55,11 +55,15 @@ En este equipo las contraseñas generadas están en `.local/credenciales-desarro
 composer validate --strict
 composer check-platform-reqs
 composer test
+composer audit --locked
 php artisan migrate:status
 
 # Desde frontend/
 npm.cmd test
+npm.cmd audit
 npm.cmd run build
 ```
 
 Consulta [dashboard y reportes](docs/reportes.md), [punto de venta y notas](docs/ventas.md), [compras e inventario](docs/inventario.md), [catálogo e importación](docs/catalogo.md), [autenticación](docs/auth.md), [modelo de datos](docs/database.md), [progreso](docs/progreso.md) y [reglas del repositorio](AGENTS.md).
+
+Para una instalación independiente, sigue la [guía de nuevo negocio](docs/instalacion-nuevo-negocio.md) y los manuales de [administrador](docs/manual-administrador.md) y [vendedor](docs/manual-vendedor.md). La [preparación de despliegue](docs/despliegue.md) incluye la topología de origen único. Consulta también [seguridad](docs/seguridad.md), [copias y recuperación](docs/backups.md) y [pruebas de aceptación](docs/pruebas-aceptacion.md).

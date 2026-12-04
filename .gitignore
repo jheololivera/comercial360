@@ -1,5 +1,7 @@
 .env
 /.local/
+/backups/
+*.dump
 .env.*
 !.env.example
 /vendor/

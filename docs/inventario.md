@@ -28,7 +28,7 @@ El vendedor consulta disponibilidad, sus recepciones, las series disponibles y l
 Desde `backend/`, con las extensiones PHP y la instancia local descritas en el README:
 
 ```powershell
-php tests/Integration/postgres_inventory.php
+php tests/Integration/postgres_lab.php
 ```
 
-La comprobación exige la base local aislada `comercial360` en el puerto 55432. Crea un esquema temporal con sus propias migraciones, comprueba dos procesos esperando bloqueos reales, verifica la confirmación duplicada, los cambios de stock y la inmutabilidad del historial, y retira su esquema al terminar.
+La comprobación crea una base independiente en PostgreSQL local en el puerto 55432 o 55433. En ella crea un esquema temporal, verifica bloqueos reales, confirmaciones duplicadas, cambios de stock e inmutabilidad, y retira ese esquema al terminar. El laboratorio restaura una copia ficticia en una segunda base independiente.

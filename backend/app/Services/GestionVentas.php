@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class GestionVentas
 {
-    public function __construct(private Inventario $inventario) {}
+    public function __construct(private Inventario $inventario, private Auditoria $auditoria) {}
 
     public function vender(array $datos, User $actor): Venta
     {
@@ -59,14 +59,16 @@ class GestionVentas
 
             $cliente = isset($datos['cliente_id']) ? Cliente::findOrFail($datos['cliente_id']) : null;
             $negocio = ConfiguracionNegocio::actual();
-            if (isset($datos['moneda']) && $datos['moneda'] !== $negocio['moneda']) {
-                $this->error('moneda', 'La moneda del negocio cambió. Actualiza el punto de venta.');
+            if (isset($datos['moneda']) && $datos['moneda'] !== 'BOB') {
+                $this->error('moneda', 'Las nuevas ventas se registran en BOB.');
             }
-            if ($negocio['logo']) {
+            if ($negocio['logo'] && ! str_starts_with($negocio['logo'], 'data:')) {
                 $storage = Storage::disk(config('ventas.logo_disk'));
-                $negocio['logo'] = 'data:'.$negocio['logo_tipo'].';base64,'.base64_encode($storage->get($negocio['logo']));
-                unset($negocio['logo_tipo']);
+                $logo = $storage->get($negocio['logo']);
+                abort_if($logo === null, 503, 'El logo anterior debe volver a cargarse en Negocio.');
+                $negocio['logo'] = 'data:'.$negocio['logo_tipo'].';base64,'.base64_encode($logo);
             }
+            unset($negocio['logo_tipo']);
             $venta = Venta::create([
                 'cliente_id' => $cliente?->id, 'usuario_id' => $actor->id, 'vendedor' => $actor->name,
                 'clave' => $clave, 'huella' => $huella, 'fecha' => now(), 'estado' => 'CONFIRMADA',
@@ -98,6 +100,8 @@ class GestionVentas
                 'cambio' => $efectivo ? bcsub($recibido, $total, 2) : null,
                 'referencia' => $efectivo ? null : ($pago['referencia'] ?? null), 'registrado_en' => now(),
             ]);
+            $this->auditoria->registrar('ventas', 'VENTA_CONFIRMADA', 'venta', $venta->id, $actor->id,
+                despues: $venta->only(['estado', 'total']) + ['moneda' => 'BOB', 'metodo' => $pago['metodo']]);
 
             return $venta;
         }, 3);
@@ -121,6 +125,8 @@ class GestionVentas
                 'estado' => 'ANULADA', 'anulado_por' => $actor->id, 'anulado_en' => now(),
                 'motivo_anulacion' => $motivo, 'importe_revertido' => $venta->total,
             ]);
+            $this->auditoria->registrar('ventas', 'VENTA_ANULADA', 'venta', $venta->id, $actor->id,
+                ['estado' => 'CONFIRMADA'], $venta->only(['estado', 'importe_revertido']) + ['moneda' => $venta->negocio_historico['moneda']], 'MOTIVO_EN_VENTA');
 
             return $venta;
         }, 3);
@@ -137,6 +143,8 @@ class GestionVentas
                 'metodo_reembolso' => $metodo, 'importe_reembolsado' => $venta->total,
                 'reembolsado_por' => $actor->id, 'reembolsado_en' => now(),
             ]);
+            $this->auditoria->registrar('cobros', 'REEMBOLSO_CONFIRMADO', 'venta', $venta->id, $actor->id,
+                ['reembolsado' => false], $venta->only(['importe_reembolsado', 'metodo_reembolso']) + ['moneda' => $venta->negocio_historico['moneda']]);
 
             return $venta;
         }, 3);

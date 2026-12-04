@@ -197,6 +197,9 @@ class CatalogoTest extends TestCase
             ->assertCreated()->assertJsonPath('importados', 1);
         $this->assertDatabaseHas('productos', ['sku' => 'FILE-01', 'stock_actual' => 0, 'costo_promedio' => 0]);
         $this->assertDatabaseHas('codigos_barras', ['codigo' => '00012345']);
+        $this->upload('importacion', $this->csv([$row]), ['digest' => $preview['digest'], 'confirmar' => 1])->assertUnprocessable();
+        $this->assertDatabaseCount('productos', 1);
+        $this->assertDatabaseHas('auditoria', ['accion' => 'IMPORTACION_CONFIRMADA', 'modulo' => 'catalogo']);
     }
 
     public function test_csv_errors_are_reported_per_row_and_no_products_are_written(): void
@@ -230,6 +233,7 @@ class CatalogoTest extends TestCase
 
         $this->assertDatabaseCount('productos', 1);
         $this->assertDatabaseMissing('codigos_barras', ['codigo' => '000100']);
+        $this->assertDatabaseMissing('auditoria', ['accion' => 'PRECIO_REGISTRADO']);
     }
 
     public function test_xlsx_template_import_and_export_preserve_catalog_text(): void

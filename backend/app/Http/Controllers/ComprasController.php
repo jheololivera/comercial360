@@ -59,6 +59,15 @@ class ComprasController extends Controller
             'total' => ['missing'],
             'estado' => ['missing'],
             ...LineasInventario::reglas($admin),
+        ], [
+            'proveedor_id.*' => 'Selecciona un proveedor válido.',
+            'fecha.*' => 'Revisa la fecha de la recepción.',
+            'lineas.required' => 'Agrega al menos un producto a la recepción.',
+            'lineas.*.producto_id.exists' => 'Uno de los productos seleccionados ya no está disponible.',
+            'lineas.*.producto_id.distinct' => 'Cada producto debe aparecer una sola vez.',
+            'lineas.*.cantidad.*' => 'Revisa la cantidad de cada producto.',
+            'lineas.*.costo_unitario.regex' => 'Ingresa un costo unitario válido de hasta seis decimales.',
+            'lineas.*.costo_unitario.required' => 'Ingresa el costo unitario de todos los productos.',
         ]);
 
         return new CompraResource($compras->guardar($datos, $request->user()->id, $id, $admin)->load(['proveedor', 'detalles.producto']));

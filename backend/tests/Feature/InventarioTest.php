@@ -237,10 +237,18 @@ class InventarioTest extends TestCase
             $this->assertSame(0, $this->serial->refresh()->stock_actual);
             $this->post('/api/inventario/importar', ['archivo' => $upload(), 'digest' => $digest, 'confirmar' => '1'], $headers)
                 ->assertCreated()->assertJsonPath('importados', 1);
+            $this->post('/api/inventario/importar', ['archivo' => $upload(), 'digest' => $digest, 'confirmar' => '1'], $headers)
+                ->assertUnprocessable();
             $this->post('/api/inventario/vista-previa', ['archivo' => $upload()], $headers)
                 ->assertOk()->assertJsonPath('digest', null);
             $this->assertSame(2, $this->serial->refresh()->stock_actual);
             $this->assertDatabaseHas('unidades_producto', ['serie' => '0007', 'costo_adquisicion' => 8.123456]);
+            $this->postJson('/api/inventario/ajustes', [
+                'tipo' => 'AJUSTE_SALIDA', 'motivo' => 'Verificación física', 'lineas' => [$this->line($this->serial, 1, null, ['0007'])],
+            ])->assertNoContent();
+            $this->assertSame(1, $this->serial->refresh()->stock_actual);
+            $this->assertDatabaseHas('auditoria', ['accion' => 'IMPORTACION_CONFIRMADA', 'modulo' => 'inventario']);
+            $this->assertDatabaseHas('auditoria', ['accion' => 'AJUSTE_SALIDA', 'modulo' => 'inventario']);
         } finally {
             unlink($file);
         }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CatalogoArchivoController;
 use App\Http\Controllers\ClientesController;
 use App\Http\Controllers\ComprasController;
@@ -31,6 +32,8 @@ Route::middleware(['auth:sanctum', RequireActiveSession::class])->group(function
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/dashboard/operativo', [ReportesController::class, 'operativo'])->middleware(LeerReportes::class);
     Route::can('manage', Venta::class)->group(function () {
+        Route::get('/auditoria', [AuditoriaController::class, 'index']);
+        Route::get('/auditoria/exportacion', [AuditoriaController::class, 'exportar']);
         Route::get('/dashboard', [ReportesController::class, 'dashboard'])->middleware(LeerReportes::class);
         Route::get('/reportes/{tipo}', [ReportesController::class, 'index'])
             ->whereIn('tipo', ['ventas', 'rentabilidad', 'inventario', 'compras', 'cobros'])->middleware(LeerReportes::class);

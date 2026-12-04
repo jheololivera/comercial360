@@ -43,8 +43,7 @@ export default function Negocio() {
       <fieldset className="row g-3" disabled={busy}>
         {fields.map(([name, label, limit]) => <label key={name} className="col-md-6">{label}
           <input className="form-control" name={name} defaultValue={data[name] ?? ''} maxLength={limit} required={name === 'nombre'} /></label>)}
-        <label className="col-md-6">Moneda<select className="form-select" name="moneda" defaultValue={data.moneda}>
-          {['BOB', 'USD', 'EUR', 'PEN', 'BRL', 'ARS'].map((currency) => <option key={currency}>{currency}</option>)}</select></label>
+        <div className="col-md-6"><span className="form-label d-block">Moneda operativa</span><span>BOB</span></div>
         <label className="col-md-6">Ancho térmico<select className="form-select" name="ancho" defaultValue={data.ancho}><option value="80">80 mm</option><option value="58">58 mm</option></select></label>
         <label className="col-md-6">Logo PNG o JPEG<input className="form-control" name="logo" type="file" accept="image/png,image/jpeg" /></label>
         {data.tiene_logo && <label className="col-md-6"><input type="checkbox" name="quitar_logo" value="1" /> Retirar logo actual</label>}

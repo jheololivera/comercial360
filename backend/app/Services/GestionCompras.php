@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class GestionCompras
 {
-    public function __construct(private Inventario $inventario) {}
+    public function __construct(private Inventario $inventario, private Auditoria $auditoria) {}
 
     public function guardar(array $datos, int $usuario, ?int $id, bool $administrador): Compra
     {
@@ -26,6 +26,9 @@ class GestionCompras
             $this->proveedorActivo($datos['proveedor_id']);
             $productos = $this->inventario->bloquear(array_column($datos['lineas'], 'producto_id'));
 
+            $costosAnteriores = $administrador && $compra->exists
+                ? $compra->detalles()->pluck('costo_unitario', 'producto_id')->all() : [];
+            $costos = [];
             $compra->fill(Arr::only($datos, ['proveedor_id', 'fecha', 'comprobante', 'observaciones']));
             $compra->save();
             $compra->detalles()->delete();
@@ -44,9 +47,16 @@ class GestionCompras
                 ]);
                 if ($subtotal !== null) {
                     $total = bcadd($total, $subtotal, 2);
+                    $costos[$producto->id] = bcadd($costo, '0', 6);
                 }
             }
             $compra->update(['total' => $administrador ? $total : null]);
+            ksort($costosAnteriores);
+            ksort($costos);
+            if ($administrador && $costosAnteriores !== $costos) {
+                $this->auditoria->registrar('compras', 'COSTO_REVISADO', 'compra', $compra->id, $usuario,
+                    ['costos_unitarios' => $costosAnteriores], ['costos_unitarios' => $costos]);
+            }
 
             return $compra;
         }, 3);
@@ -71,6 +81,8 @@ class GestionCompras
                     'ENTRADA_COMPRA', "Confirmación de compra #{$compra->id}", $usuario, $detalle->id);
             }
             $compra->update(['estado' => 'CONFIRMADA', 'confirmado_por' => $usuario, 'confirmado_en' => now()]);
+            $this->auditoria->registrar('compras', 'COMPRA_CONFIRMADA', 'compra', $compra->id, $usuario,
+                ['estado' => 'BORRADOR'], $compra->only(['estado', 'total']));
 
             return $compra;
         }, 3);
@@ -97,13 +109,14 @@ class GestionCompras
                 }
 
                 $this->inventario->salida($producto, $detalle->only(['cantidad', 'series']),
-                    'ANULACION_COMPRA', $motivo, $usuario, $detalle->id);
-                $producto->forceFill(['costo_promedio' => $detalle->costo_anterior])->save();
+                    'ANULACION_COMPRA', $motivo, $usuario, $detalle->id, costoRestaurado: $detalle->costo_anterior);
             }
 
             $compra->update([
                 'estado' => 'ANULADA', 'anulado_por' => $usuario, 'anulado_en' => now(), 'motivo_anulacion' => $motivo,
             ]);
+            $this->auditoria->registrar('compras', 'COMPRA_ANULADA', 'compra', $compra->id, $usuario,
+                ['estado' => 'CONFIRMADA'], $compra->only(['estado', 'total']), 'MOTIVO_EN_COMPRA');
 
             return $compra;
         }, 3);

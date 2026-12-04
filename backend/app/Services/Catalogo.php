@@ -10,11 +10,15 @@ use Illuminate\Validation\ValidationException;
 
 class Catalogo
 {
+    public function __construct(private Auditoria $auditoria) {}
+
     public function guardar(array $datos, ?Producto $producto = null): Producto
     {
         try {
             return DB::transaction(function () use ($datos, $producto) {
                 $producto = $producto ? Producto::lockForUpdate()->findOrFail($producto->id) : new Producto;
+                $campos = ['precio_venta', 'precio_minimo'];
+                $antes = $producto->exists ? $producto->only($campos) : [];
                 if (array_key_exists('caracteristicas', $datos)) {
                     $datos['caracteristicas'] = (object) ($datos['caracteristicas'] ?? []);
                 }
@@ -24,8 +28,13 @@ class Catalogo
                     throw ValidationException::withMessages(['requiere_serie' => 'El control de series no se puede cambiar después de registrar inventario.']);
                 }
                 $producto->save();
+                $despues = $producto->refresh()->only($campos);
+                if ($antes !== $despues) {
+                    $this->auditoria->registrar('catalogo', 'PRECIO_REGISTRADO', 'producto', $producto->id,
+                        request()->user()?->id, $antes, $despues);
+                }
 
-                return $producto->refresh();
+                return $producto;
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['sku' => 'El SKU ya está registrado.']);

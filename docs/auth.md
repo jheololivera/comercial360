@@ -13,10 +13,10 @@ Las contraseñas se guardan con el hash bcrypt de Laravel. El inicio tiene un l�
 | GET, POST /api/users | Administrador activo |
 | PATCH /api/users/{user} | Administrador activo |
 
-La política de usuarios valida el rol en el backend. Al desactivar una cuenta o cambiar su contraseña, el servidor elimina sus sesiones registradas y aumenta la versión de sesión. Una sesión iniciada con una versión anterior se rechaza aunque la cuenta se reactive. PostgreSQL serializa las modificaciones de acceso con un bloqueo transaccional y bloquea la fila editada. La aplicación rechaza desactivar o degradar al último administrador activo. La API conserva las cuentas con el mecanismo de activación y desactivación.
+La política de usuarios valida el rol en el backend. Al cambiar el rol, correo, contraseña o estado, el servidor elimina las sesiones registradas y aumenta su versión. Una sesión iniciada con una versión anterior se rechaza. PostgreSQL serializa las modificaciones de acceso con un bloqueo transaccional y bloquea la fila editada. La aplicación rechaza desactivar o degradar al último administrador activo. La API conserva las cuentas con el mecanismo de activación y desactivación.
 
 ## Orígenes y cookies
 
 En desarrollo, usa `http://127.0.0.1:5173`. Vite reenvía `/api` y `/sanctum` a Laravel. Para las solicitudes con sesión, Sanctum debe reconocer el host y puerto del frontend en `SANCTUM_STATEFUL_DOMAINS`.
 
-Para un despliegue futuro, sirve ambos bajo el mismo origen mediante proxy o bajo subdominios del mismo dominio. Con dos subdominios, configura `VITE_API_BASE_URL` con el origen HTTPS del backend, `CORS_ALLOWED_ORIGINS` con el origen HTTPS exacto del frontend, `SANCTUM_STATEFUL_DOMAINS` con el host del frontend y `SESSION_DOMAIN` con el dominio compartido. En producción usa `SESSION_SECURE_COOKIE=true` y `APP_DEBUG=false`. El aprovisionamiento inicial de un administrador de producción queda para la fase de despliegue.
+La configuración de [despliegue](despliegue.md) utiliza un proxy del mismo origen, cookies del host público, TLS y `APP_DEBUG=false`. El primer administrador se crea mediante el comando interactivo descrito en [Instalación para un negocio nuevo](instalacion-nuevo-negocio.md).

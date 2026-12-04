@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import StockLines, { loadStockLines, stockPayload } from './StockLines'
 import { api, errorMessage } from './api'
 
@@ -17,6 +17,7 @@ export default function StockPurchases({ isAdmin }) {
   const [action, setAction] = useState('')
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
+  const inFlight = useRef(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -32,6 +33,8 @@ export default function StockPurchases({ isAdmin }) {
   }, [page, revision])
 
   async function run(callback) {
+    if (inFlight.current) return
+    inFlight.current = true
     setBusy(true)
     setError('')
     try {
@@ -39,6 +42,7 @@ export default function StockPurchases({ isAdmin }) {
     } catch (failure) {
       setError(errorMessage(failure))
     } finally {
+      inFlight.current = false
       setBusy(false)
     }
   }
@@ -96,7 +100,7 @@ export default function StockPurchases({ isAdmin }) {
             {isAdmin && <td>{item.total ?? 'Pendiente'}</td>}<td><button className="btn btn-outline-secondary btn-sm" disabled={busy} onClick={() => view(item.id)}>Ver detalle</button></td></tr>)}</tbody>
         </table>
         {!list.data.length && <p>No hay registros.</p>}
-        {list.meta.last_page > 1 && <div className="d-flex gap-2 align-items-center">
+        {list.meta.last_page > 1 && <div className="d-flex flex-wrap gap-2 align-items-center">
           <button className="btn btn-outline-secondary btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</button>
           <span>Página {page} de {list.meta.last_page}</span>
           <button className="btn btn-outline-secondary btn-sm" disabled={page >= list.meta.last_page} onClick={() => setPage(page + 1)}>Siguiente</button>
@@ -122,7 +126,7 @@ export default function StockPurchases({ isAdmin }) {
         <h2 className="h5">Registro #{selected.id} · {selected.estado}</h2>
         <p>{selected.proveedor} · {selected.fecha}</p>
         {selected.comprobante && <p>Comprobante {selected.comprobante}</p>}
-        {selected.observaciones && <p>{selected.observaciones}</p>}
+        {selected.observaciones && <p className="text-break">{selected.observaciones}</p>}
         {selected.motivo_anulacion && <p>Motivo de anulación {selected.motivo_anulacion}</p>}
         <div className="table-responsive"><table className="table"><thead><tr><th>Producto</th><th>Cantidad</th><th>Series</th>{isAdmin && <><th>Costo unitario</th><th>Subtotal</th></>}</tr></thead>
           <tbody>{selected.lineas.map((line) => <tr key={line.producto_id}><td>{line.nombre}</td><td>{line.cantidad}</td><td>{line.series.join(', ') || '—'}</td>

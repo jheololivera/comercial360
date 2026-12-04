@@ -10,6 +10,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class VentasController extends Controller
@@ -25,6 +26,10 @@ class VentasController extends Controller
             'hasta' => ['nullable', 'date_format:Y-m-d', ...($request->filled('desde') ? ['after_or_equal:desde'] : [])],
         ]);
         $query = Venta::with('pagos')->when(! $request->user()->can('manage', Venta::class), fn ($query) => $query->where('usuario_id', $request->user()->id));
+        $json = DB::getDriverName() === 'pgsql' ? 'json_build_object' : 'json_object';
+        $query->select(['id', 'numero', 'fecha', 'vendedor', 'cliente_historico', 'estado', 'subtotal', 'descuento',
+            'total', 'anulado_en', 'importe_revertido', 'metodo_reembolso', 'importe_reembolsado', 'reembolsado_en', 'motivo_anulacion'])
+            ->selectRaw("{$json}('moneda', negocio_historico->'moneda', 'ancho', negocio_historico->'ancho') AS negocio_historico");
         foreach (['numero' => 'numero', 'cliente' => "cliente_historico->>'nombre'", 'vendedor' => 'vendedor'] as $field => $column) {
             if (isset($data[$field])) {
                 $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($data[$field])).'%';

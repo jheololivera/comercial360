@@ -194,7 +194,7 @@ export default function PuntoVenta({ userId }) {
           <button className="btn btn-outline-primary me-2" onClick={() => read(scanInput.current.value)}>Agregar código</button>
           <button className="btn btn-outline-primary" onClick={() => setScanner('producto')}>Escanear producto</button>
         </div>
-        <form className="col-md d-flex gap-2 align-items-end" onSubmit={(event) => {
+        <form className="col-md d-flex flex-wrap gap-2 align-items-end" onSubmit={(event) => {
           event.preventDefault(); const q = new FormData(event.currentTarget).get('q')
           runSearch(async () => setMatches((await listProducts({ q })).data))
         }}>
@@ -218,7 +218,7 @@ export default function PuntoVenta({ userId }) {
       <h2 className="h5">Carrito</h2>
       {!cart.length && <p>Agrega un producto para comenzar.</p>}
       {cart.map((item) => <fieldset key={item.id} disabled={busy || uncertain} className="border rounded-3 p-2 mb-2">
-        <div className="d-flex justify-content-between gap-2"><strong>{item.nombre} · {item.sku}</strong>
+        <div className="d-flex justify-content-between flex-wrap gap-2"><strong className="text-break">{item.nombre} · {item.sku}</strong>
           <button className="btn btn-sm btn-outline-danger" onClick={() => setCart((rows) => rows.filter((row) => row.id !== item.id))}>Quitar</button></div>
         <div className="row g-2 mt-1">
           <label className="col-sm">Cantidad<input className="form-control" type="number" min="1" max={item.stock_actual}

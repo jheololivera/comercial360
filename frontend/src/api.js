@@ -55,6 +55,8 @@ export function errorMessage(error) {
   if (response?.status === 429) return 'Demasiados intentos. Espera un minuto y vuelve a intentar.'
   if (response?.status === 419) return 'La sesión expiró. Actualiza la página y vuelve a intentar.'
   if (response?.status === 403) return 'Tu cuenta no tiene permiso para realizar esta acción.'
+  const requestId = response?.headers?.['x-request-id']
+  if (response?.status >= 500 && requestId) return `No se pudo completar la solicitud. Referencia ${requestId}.`
   return 'No se pudo completar la solicitud. Vuelve a intentar.'
 }
 

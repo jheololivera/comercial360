@@ -11,7 +11,7 @@
 
 ## Nota y configuración
 
-El administrador puede editar **Negocio** y subir un logo PNG o JPEG de hasta 512 KB. Define el ancho térmico de 58 u 80 mm. La moneda por defecto es BOB. Cambiar la moneda denomina las nuevas ventas y no convierte importes de catálogo ni historiales. Antes de cambiarla, revisa los importes expresados en la nueva moneda. El almacenamiento del logo usa `VENTAS_LOGO_DISK` y por defecto el disco privado local de Laravel. Usa un disco persistente al desplegar.
+El administrador puede editar **Negocio** y subir un logo PNG o JPEG de hasta 512 KB. Define el ancho térmico de 58 u 80 mm. Las operaciones nuevas se registran exclusivamente en BOB. Los comprobantes anteriores conservan moneda e importes. Los logos nuevos se almacenan en PostgreSQL y se incluyen en la instantánea de cada nota. Los logos legados aún se leen desde `VENTAS_LOGO_DISK` hasta que se vuelvan a cargar desde **Negocio**.
 
 Desde la venta confirmada o desde **Ventas → Ver venta**, selecciona **Ver nota** y formato **A4** o **Térmico**. La aplicación permite ver el PDF, descargarlo o imprimirlo. Usa el ancho configurado al elegir el papel en la impresora. El formato térmico pagina si el contenido supera el largo de la página. Si el navegador no imprime desde la vista integrada, usa **Abrir PDF** y la opción de impresión del visor. Si el dispositivo admite compartir archivos, usa **Compartir PDF**. También puedes descargar el archivo para adjuntarlo manualmente en WhatsApp.
 
@@ -33,4 +33,4 @@ La anulación registra una reversión contable y conserva el pago original. Si c
 
 ## Pruebas
 
-Desde `backend/`, ejecuta `composer test` y `php tests/Integration/postgres_inventory.php`. La prueba de concurrencia usa un esquema temporal en el PostgreSQL local aislado y lo retira al finalizar. Desde `frontend/`, ejecuta `npm.cmd test` y `npm.cmd run build`.
+Desde `backend/`, ejecuta `composer test` y `php tests/Integration/postgres_lab.php`. El laboratorio crea bases de pruebas independientes y usa un esquema temporal para las carreras. Desde `frontend/`, ejecuta `npm.cmd test` y `npm.cmd run build`.

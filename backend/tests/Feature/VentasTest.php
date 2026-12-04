@@ -175,6 +175,46 @@ class VentasTest extends TestCase
         $this->getJson('/api/ventas?vendedor=prueba&numero=V-')->assertOk()->assertJsonCount(1, 'data');
     }
 
+    public function test_moneda_operativa_bob_conserva_historial_previo_sin_sumar_divisas(): void
+    {
+        $id = $this->postJson('/api/ventas', $this->payload())->assertCreated()->json('data.id');
+        $anterior = Venta::findOrFail($id);
+        $anterior->update(['negocio_historico' => array_replace($anterior->negocio_historico, ['moneda' => 'USD'])]);
+        \App\Models\ConfiguracionNegocio::updateOrCreate(['id' => 1], ['datos' => ['moneda' => 'USD']]);
+        $this->getJson('/api/negocio/moneda')->assertOk()->assertJsonPath('moneda', 'BOB');
+        $this->postJson('/api/ventas', $this->payload() + ['moneda' => 'USD'])->assertUnprocessable();
+        $this->postJson('/api/ventas', $this->payload())->assertCreated()->assertJsonPath('data.moneda', 'BOB');
+        $this->getJson("/api/ventas/{$id}")->assertOk()->assertJsonPath('data.moneda', 'USD')->assertJsonPath('data.total', '90.25');
+        $this->asUser($this->admin);
+        $this->getJson('/api/dashboard?periodo=hoy')->assertOk()->assertJsonPath('indicadores.ventas', 1);
+        $this->getJson('/api/reportes/ventas?periodo=hoy')->assertOk()->assertJsonPath('totales.ventas', 1);
+    }
+
+    public function test_recepcion_serie_venta_anulacion_y_reembolso_con_auditoria_atomicamente(): void
+    {
+        $this->asUser($this->admin);
+        $proveedor = $this->postJson('/api/proveedores', ['nombre' => 'Proveedor QA', 'activo' => true])->assertCreated()->json('data.id');
+        $compra = $this->postJson('/api/compras', [
+            'proveedor_id' => $proveedor, 'fecha' => now('America/La_Paz')->toDateString(),
+            'lineas' => [['producto_id' => $this->serial->id, 'cantidad' => 2, 'costo_unitario' => '60.00', 'series' => ['QA1', 'QA2']]],
+        ])->assertCreated()->json('data.id');
+        $this->postJson("/api/compras/{$compra}/confirmar")->assertOk();
+        $this->asUser($this->seller);
+        $linea = $this->item($this->serial, 1, '90.00', ['QA1']);
+        $id = $this->postJson('/api/ventas', $this->payload([$linea]))->assertCreated()->json('data.id');
+        $this->postJson('/api/ventas', $this->payload([$linea]))->assertUnprocessable();
+        $this->assertSame(3, $this->serial->refresh()->stock_actual);
+        $this->asUser($this->admin);
+        $this->postJson("/api/ventas/{$id}/anular", ['motivo' => 'Prueba de devolución', 'confirmar' => true])->assertOk();
+        $this->postJson("/api/ventas/{$id}/reembolso", ['metodo' => 'QR', 'confirmar' => true])->assertOk();
+        $this->assertSame(4, $this->serial->refresh()->stock_actual);
+        $this->assertDatabaseHas('unidades_producto', ['serie' => 'QA1', 'estado' => 'DISPONIBLE']);
+        $this->getJson('/api/reportes/cobros?periodo=hoy')->assertOk()->assertJsonPath('neto', '0.00');
+        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('auditoria')->where('accion', 'VENTA_CONFIRMADA')->count());
+        $this->assertDatabaseHas('auditoria', ['accion' => 'VENTA_ANULADA', 'entidad_id' => (string) $id]);
+        $this->assertDatabaseHas('auditoria', ['accion' => 'REEMBOLSO_CONFIRMADO', 'entidad_id' => (string) $id]);
+    }
+
     public function test_pdf_formats_and_historical_note_data(): void
     {
         $this->asUser($this->admin);
@@ -188,7 +228,8 @@ class VentasTest extends TestCase
         $id = $this->postJson('/api/ventas', $this->payload([$this->item(), $this->item($this->serial, 1, '99', ['00001'])])
             + ['cliente_id' => $cliente->id])->assertCreated()->json('data.id');
 
-        $this->postJson('/api/negocio', ['nombre' => 'Nuevo nombre', 'moneda' => 'USD', 'ancho' => 80, 'quitar_logo' => true])->assertOk();
+        $this->postJson('/api/negocio', ['nombre' => 'Nuevo nombre', 'moneda' => 'USD', 'ancho' => 80])->assertUnprocessable();
+        $this->postJson('/api/negocio', ['nombre' => 'Nuevo nombre', 'moneda' => 'BOB', 'ancho' => 80, 'quitar_logo' => true])->assertOk();
         $cliente->update(['nombre' => 'Nuevo cliente']);
         $this->normal->update(['nombre' => 'Nuevo producto']);
         $venta = Venta::with(['detalles.unidades', 'pagos'])->findOrFail($id);

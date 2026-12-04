@@ -29,9 +29,9 @@ $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 $configuration = config('database.connections.pgsql');
 if (config('database.default') !== 'pgsql' || $configuration['host'] !== '127.0.0.1'
-    || (int) $configuration['port'] !== 55432 || $configuration['database'] !== 'comercial360'
+    || ! in_array((int) $configuration['port'], [55432, 55433], true) || ! preg_match('/^comercial360_test_[a-f0-9]{12}$/D', $configuration['database'])
     || ! empty($configuration['url'])) {
-    throw new RuntimeException('La prueba requiere el PostgreSQL aislado comercial360 en 127.0.0.1:55432.');
+    throw new RuntimeException('Ejecuta postgres_lab.php para crear una base de pruebas independiente antes de las carreras.');
 }
 
 function connectSchema(string $schema): void
@@ -51,7 +51,9 @@ if (($argv[1] ?? null) === '--worker') {
     try {
         $operation = json_decode($argv[3], true, flags: JSON_THROW_ON_ERROR);
         if (is_array($operation)) {
-            $sale = app(GestionVentas::class)->vender($operation, User::findOrFail((int) $argv[4]));
+            $actor = $operation['_qa_actor'] ?? (int) $argv[4];
+            unset($operation['_qa_actor']);
+            $sale = app(GestionVentas::class)->vender($operation, User::findOrFail($actor));
             echo "sale:{$sale->id}\n";
         } else {
             app(GestionCompras::class)->confirmar($operation, (int) $argv[4]);
@@ -173,10 +175,18 @@ try {
         'clave' => (string) Str::uuid(), 'lineas' => [['producto_id' => $serial->id, 'cantidad' => 1, 'precio_unitario' => '20', 'series' => ['0001']]],
         'pago' => ['metodo' => 'EFECTIVO', 'recibido' => '30'],
     ];
-    $result = race($schema, [$payload, array_replace($payload, ['clave' => (string) Str::uuid()])], $user->id, 'productos', $serial->id);
+    $sellerA = User::factory()->create(['role' => UserRole::Seller]);
+    $sellerB = User::factory()->create(['role' => UserRole::Seller]);
+    $result = race($schema, [
+        $payload + ['_qa_actor' => $sellerA->id],
+        array_replace($payload, ['clave' => (string) Str::uuid(), '_qa_actor' => $sellerB->id]),
+    ], $user->id, 'productos', $serial->id);
     if (count(array_filter($result, fn ($item) => str_starts_with($item, 'sale:'))) !== 1
         || count(array_filter($result, fn ($item) => str_starts_with($item, 'rejected:'))) !== 1
-        || $serial->refresh()->stock_actual !== 0 || Venta::count() !== 1) {
+        || $serial->refresh()->stock_actual !== 0 || Venta::count() !== 1
+        || DB::table('pagos')->count() !== 1
+        || MovimientoInventario::where('tipo', 'SALIDA_VENTA')->count() !== 1
+        || DB::table('auditoria')->where('accion', 'VENTA_CONFIRMADA')->count() !== 1) {
         throw new RuntimeException('Dos ventas compitieron por la misma unidad: '.json_encode($result));
     }
     echo "PostgreSQL: dos ventas simultáneas de la misma serie registran una sola salida.\n";

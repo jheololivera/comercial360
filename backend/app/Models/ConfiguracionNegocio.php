@@ -16,9 +16,9 @@ class ConfiguracionNegocio extends Model
 
     public static function actual(): array
     {
-        return (self::find(1)?->datos ?? []) + [
+        return ['moneda' => 'BOB'] + (self::find(1)?->datos ?? []) + [
             'nombre' => config('app.name'), 'nit' => null, 'direccion' => null, 'telefono' => null,
-            'moneda' => 'BOB', 'pie' => null, 'condiciones' => null, 'ancho' => 80, 'logo' => null,
+            'pie' => null, 'condiciones' => null, 'ancho' => 80, 'logo' => null,
         ];
     }
 }

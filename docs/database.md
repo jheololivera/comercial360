@@ -1,5 +1,9 @@
 # Modelo de datos previsto
 
+La fase 7 implementa `auditoria` como un historial de solo inserción, con actor opcional, fecha, módulo, acción, entidad, registro, motivo codificado, proyecciones JSONB y UUID de solicitud. Las claves de usuario restringen borrado. Índices por fecha, usuario, módulo, acción, solicitud y entidad permiten consultar y exportar eventos. PostgreSQL rechaza actualizar, borrar o truncar la tabla mediante un trigger. Las operaciones y eventos comerciales se confirman en la misma transacción. Los cambios administrativos directos de esquema quedan fuera de esa garantía.
+
+La unidad monetaria de las nuevas ventas es BOB. Los importes y denominaciones históricas siguen en las instantáneas de cada venta. La configuración del negocio almacena el logo nuevo en PostgreSQL para que sobreviva reemplazos de instancia. Las notas ya emitidas conservan su propia copia y los logos legados se pueden respaldar por separado.
+
 La fase 6 agrega índices sobre `ventas.fecha`, `ventas.anulado_en`, `ventas.reembolsado_en`, `pagos.registrado_en`, `compras.fecha`, `compras.anulado_en` y `movimientos_inventario.registrado_en`. Los reportes derivan sus resultados de las tablas transaccionales e históricas existentes. PostgreSQL filtra por rangos semiabiertos e interpreta los límites civiles de America/La_Paz en UTC. La rentabilidad usa `detalle_ventas.costo_total`, que conserva el costo promedio registrado al vender o la suma de costos individuales de `detalle_venta_unidades`. La valoración vigente usa `productos.costo_promedio` y las unidades en estado `DISPONIBLE`. Consulta las fórmulas y criterios en [Dashboard y reportes](reportes.md).
 
 La fase 5 implementa `clientes`, `configuracion_negocio`, `ventas`, `detalle_ventas`, `detalle_venta_unidades` y `pagos`. El documento opcional del cliente es único y un cliente nulo representa al consumidor final. La venta conserva instantáneas JSONB del negocio y del cliente, el nombre histórico del vendedor, la clave de idempotencia por usuario, la huella del envío y el número de nota único. Cada detalle conserva precios y costos, y la tabla de unidades guarda la serie y el costo histórico individual. La relación con pagos admite ampliar el diseño cuando se autoricen pagos combinados. Mientras tanto, una restricción única garantiza un pago por venta. Las anulaciones conservan el pago original y guardan por separado la reversión contable y la confirmación del reembolso.
@@ -32,7 +36,7 @@ Este diseño guía las próximas migraciones. PostgreSQL es el motor de desarrol
 | detalle_ventas | Venta, producto, descripción histórica, cantidad, precio unitario validado y costo histórico. |
 | detalle_venta_unidades | Detalle, unidad y costo histórico. UNIQUE por detalle y unidad. La disponibilidad de la unidad se bloquea y valida en la transacción, permitiendo una nueva venta después de una anulación. |
 | pagos | Venta, método EFECTIVO o QR, importe positivo, referencia opcional y datos de registro. Fase de ventas con UNIQUE por venta hasta confirmar pagos combinados. |
-| auditoria | Usuario, fecha, acción, entidad, identificador y cambios filtrados. Índices por entidad/identificador y fecha. |
+| auditoria | Usuario, fecha, módulo, acción, entidad, identificador, motivo codificado, proyecciones JSONB y solicitud. Solo inserción desde la aplicación. |
 
 Compras, ventas y anulaciones actualizan existencias con bloqueos de filas. La anulación se registra con movimientos compensatorios y estado, conservando el pago original y su reversión. Se valida el total pagado dentro de la transacción. La numeración de notas se asigna en el servidor con una secuencia y restricción UNIQUE.
 
