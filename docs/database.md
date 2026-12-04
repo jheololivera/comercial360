@@ -1,0 +1,29 @@
+# Modelo de datos previsto
+
+La fase 2 implementa `users` con la tabla de Laravel ya incluida en el proyecto. Corresponde a la entidad `usuarios` del modelo comercial. La migración agrega rol restringido a ADMINISTRADOR o VENDEDOR, estado activo, versión de sesión e índice por rol y estado. PostgreSQL aplica unicidad del correo también al comparar en minúsculas. La tabla `sessions` de Laravel guarda las sesiones y permite revocarlas por `user_id`.
+
+Este diseño guía las próximas migraciones. PostgreSQL es el motor de desarrollo y producción. Usa claves primarias bigint, claves foráneas indexadas en relaciones consultadas y borrado restringido para conservar historial. Usa `numeric(14,2)` para importes en BOB y una escala mayor para costos promedio antes del redondeo final. Usa cantidades enteras y restricciones CHECK para cantidades positivas, existencias no negativas y estados válidos. Guarda instantes en UTC con `timestamptz` y presenta fechas en America/La_Paz. Calcula períodos comerciales convirtiendo sus límites locales a UTC.
+
+| Tabla | Campos y restricciones previstos |
+| --- | --- |
+| usuarios | Nombre, correo único, hash, rol administrador/vendedor, permiso de recepción y estado. |
+| configuracion_negocio | Nombre, datos de contacto, dirección y configuración para notas. Una fila activa. |
+| categorias | Nombre único y estado. |
+| marcas | Nombre único y estado. |
+| productos | Categoría y marca, SKU único, nombre, stock, costo promedio, precios de lista y mínimo, indicador de serie y estado. Mínimo menor o igual a lista. Índices por categoría y marca. |
+| codigos_barras | Producto y código textual globalmente único, incluyendo ceros iniciales. |
+| unidades_producto | Producto, recepción, serie textual, estado y costo real. UNIQUE por producto y serie e índice por producto y estado. |
+| proveedores | Nombre, documento, contacto y estado. |
+| compras | Proveedor, usuario, fecha, estado y total. Índice por fecha y proveedor. |
+| detalle_compras | Compra, producto, cantidad y costo unitario histórico. |
+| movimientos_inventario | Producto, usuario, fecha, origen, motivo, variación y stock anterior/posterior con CHECK de consistencia. Índice por producto y fecha. |
+| clientes | Nombre, documento y contacto. Índice por documento. |
+| ventas | Cliente opcional, usuario, fecha, número único de nota, total, estado, datos históricos del negocio/cliente y datos de anulación. Índice por fecha y estado. |
+| detalle_ventas | Venta, producto, descripción histórica, cantidad, precio unitario validado y costo histórico. |
+| detalle_venta_unidades | Detalle, unidad y costo histórico. UNIQUE por detalle y unidad. La disponibilidad de la unidad se bloquea y valida en la transacción, permitiendo una nueva venta después de una anulación. |
+| pagos | Venta, método EFECTIVO o QR, importe positivo, referencia opcional y datos de registro. Fase de ventas con UNIQUE por venta hasta confirmar pagos combinados. |
+| auditoria | Usuario, fecha, acción, entidad, identificador y cambios filtrados. Índices por entidad/identificador y fecha. |
+
+Compras, ventas y anulaciones actualizan existencias con bloqueos de filas. La anulación se registra con movimientos compensatorios y estado, conservando el pago original y su reversión. Se valida el total pagado dentro de la transacción. La numeración de notas se asigna en el servidor con una secuencia y restricción UNIQUE.
+
+Versiones posteriores incorporarán `cajas`, `sesiones_caja`, `movimientos_caja`, `categorias_gastos`, `gastos`, `garantias` y `reclamos_garantia`.
