@@ -2,7 +2,11 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogoArchivoController;
+use App\Http\Controllers\ComprasController;
+use App\Http\Controllers\InventarioArchivoController;
+use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\ProductoController;
+use App\Http\Controllers\ProveedoresController;
 use App\Http\Controllers\TaxonomiaController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\RequireActiveSession;
@@ -23,6 +27,29 @@ Route::middleware(['auth:sanctum', RequireActiveSession::class])->group(function
     Route::get('/users', [UserController::class, 'index'])->can('viewAny', User::class);
     Route::post('/users', [UserController::class, 'store'])->can('create', User::class);
     Route::patch('/users/{user}', [UserController::class, 'update'])->can('update', 'user');
+
+    Route::get('/compras', [ComprasController::class, 'index']);
+    Route::get('/compras/{id}', [ComprasController::class, 'show'])->whereNumber('id');
+    Route::post('/compras', [ComprasController::class, 'store']);
+    Route::patch('/compras/{id}', [ComprasController::class, 'update'])->whereNumber('id');
+    Route::get('/proveedores/opciones', [ProveedoresController::class, 'options']);
+    Route::get('/inventario/movimientos', [InventarioController::class, 'movements']);
+    Route::get('/inventario/unidades', [InventarioController::class, 'units']);
+
+    Route::can('manage', Producto::class)->group(function () {
+        Route::get('/proveedores', [ProveedoresController::class, 'index']);
+        Route::post('/proveedores', [ProveedoresController::class, 'store']);
+        Route::patch('/proveedores/{proveedor}', [ProveedoresController::class, 'update'])->whereNumber('proveedor');
+        Route::delete('/proveedores/{proveedor}', [ProveedoresController::class, 'destroy'])->whereNumber('proveedor');
+        Route::post('/compras/{id}/confirmar', [ComprasController::class, 'confirm'])->whereNumber('id');
+        Route::post('/compras/{id}/anular', [ComprasController::class, 'cancel'])->whereNumber('id');
+        Route::post('/inventario/inicial', [InventarioController::class, 'initial']);
+        Route::post('/inventario/ajustes', [InventarioController::class, 'adjustment']);
+        Route::get('/inventario/valoracion', [InventarioController::class, 'valuation']);
+        Route::get('/inventario/plantilla', [InventarioArchivoController::class, 'template']);
+        Route::post('/inventario/vista-previa', [InventarioArchivoController::class, 'preview']);
+        Route::post('/inventario/importar', [InventarioArchivoController::class, 'import']);
+    });
 
     Route::prefix('catalogo')->group(function () {
         Route::get('productos', [ProductoController::class, 'index']);

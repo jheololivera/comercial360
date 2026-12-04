@@ -4,7 +4,7 @@ Sistema de gestión comercial para negocios en Bolivia. Incluye una API Laravel 
 
 ## Arranque local en PowerShell
 
-Requisitos de desarrollo: PHP 8.2 con `pdo_pgsql`, `zip` y `gd`, Composer 2, PostgreSQL 16 y Node.js 22.12 o superior en la rama 22. Si PHP está instalado en XAMPP, agrega su directorio al PATH de la sesión con `$env:Path = "C:\xampp\php;$env:Path"`.
+Requisitos de desarrollo: PHP 8.2 con `pdo_pgsql`, `bcmath`, `zip` y `gd`, Composer 2, PostgreSQL 16 y Node.js 22.12 o superior en la rama 22. Si PHP está instalado en XAMPP, agrega su directorio al PATH de la sesión con `$env:Path = "C:\xampp\php;$env:Path"`.
 
 En este equipo, activa ZIP y GD en la terminal de Laravel desde la raíz del repositorio con `$env:PHP_INI_SCAN_DIR = (Resolve-Path .local/php-conf).Path`. Para reproducir esa configuración en otra instalación de XAMPP, crea `.local/php-conf/catalog.ini` con una línea `extension=zip` y otra `extension=gd` para las extensiones que falten. Verifica con `php -m`.
 
@@ -62,4 +62,4 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Consulta [catálogo e importación](docs/catalogo.md), [autenticación](docs/auth.md), [modelo de datos](docs/database.md), [progreso](docs/progreso.md) y [reglas del repositorio](AGENTS.md).
+Consulta [compras e inventario](docs/inventario.md), [catálogo e importación](docs/catalogo.md), [autenticación](docs/auth.md), [modelo de datos](docs/database.md), [progreso](docs/progreso.md) y [reglas del repositorio](AGENTS.md).

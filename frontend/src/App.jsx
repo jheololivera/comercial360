@@ -3,6 +3,9 @@ import { Link, NavLink, Navigate, Route, Routes } from 'react-router'
 import { checkHealth, currentUser, errorMessage, signOut, watchSession } from './api'
 import Login from './Login'
 import Products from './Products'
+import Inventory from './Inventory'
+import StockPurchases from './StockPurchases'
+import Suppliers from './Suppliers'
 import Taxonomy from './Taxonomy'
 import Users from './Users'
 
@@ -82,6 +85,15 @@ function Workspace({ user, onLogout, onAccountChange }) {
           {isAdmin && [
             ['/categorias', 'Categorías', 'tags'],
             ['/marcas', 'Marcas', 'bookmark'],
+            ['/proveedores', 'Proveedores', 'truck'],
+          ].map(([path, title, icon]) => (
+            <NavLink key={path} to={path} className="sidebar-link" aria-label={title} title={title} onClick={() => setMobileOpen(false)}>
+              <Icon name={icon} /><span className="sidebar-label">{title}</span>
+            </NavLink>
+          ))}
+          {[
+            ['/compras', isAdmin ? 'Compras' : 'Recepción', 'box-arrow-in-down'],
+            ['/inventario', 'Inventario', 'boxes'],
           ].map(([path, title, icon]) => (
             <NavLink key={path} to={path} className="sidebar-link" aria-label={title} title={title} onClick={() => setMobileOpen(false)}>
               <Icon name={icon} /><span className="sidebar-label">{title}</span>
@@ -116,6 +128,9 @@ function Workspace({ user, onLogout, onAccountChange }) {
             <Route path="/iniciar-sesion" element={<Navigate to="/" replace />} />
             <Route path="/usuarios" element={isAdmin ? <Users onAccountChange={onAccountChange} /> : <Navigate to="/" replace />} />
             <Route path="/productos" element={<Products isAdmin={isAdmin} />} />
+            <Route path="/compras" element={<StockPurchases key={String(isAdmin)} isAdmin={isAdmin} />} />
+            <Route path="/inventario" element={<Inventory isAdmin={isAdmin} />} />
+            <Route path="/proveedores" element={isAdmin ? <Suppliers /> : <Navigate to="/" replace />} />
             <Route path="/categorias" element={isAdmin ? <Taxonomy key="categorias" type="categorias" /> : <Navigate to="/" replace />} />
             <Route path="/marcas" element={isAdmin ? <Taxonomy key="marcas" type="marcas" /> : <Navigate to="/" replace />} />
             <Route path="*" element={<><h1>Página no encontrada</h1><Link to="/">Volver a Inicio</Link></>} />

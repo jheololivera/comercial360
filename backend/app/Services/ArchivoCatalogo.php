@@ -43,7 +43,7 @@ class ArchivoCatalogo implements IReadFilter, WithReadFilter
         return true;
     }
 
-    public function analizar(UploadedFile $file): array
+    public function leer(UploadedFile $file, array $columnas): array
     {
         $this->overflow = false;
         $format = strtolower($file->getClientOriginalExtension());
@@ -63,9 +63,16 @@ class ArchivoCatalogo implements IReadFilter, WithReadFilter
 
         $rows = $sheets[0];
         $headings = array_map(fn ($cell) => trim((string) $cell, " \t\n\r\xEF\xBB\xBF"), array_shift($rows) ?? []);
-        if ($headings !== self::HEADERS) {
-            throw ValidationException::withMessages(['archivo' => 'Las columnas deben coincidir con la plantilla del catálogo.']);
+        if ($headings !== $columnas) {
+            throw ValidationException::withMessages(['archivo' => 'Las columnas deben coincidir con la plantilla.']);
         }
+
+        return $rows;
+    }
+
+    public function analizar(UploadedFile $file): array
+    {
+        $rows = $this->leer($file, self::HEADERS);
 
         $categories = Categoria::pluck('id', 'nombre_normalizado');
         $brands = Marca::pluck('id', 'nombre_normalizado');

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
-export default function BarcodeScanner({ onRead, onClose }) {
+export default function BarcodeScanner({ onRead, onClose, serial = false }) {
   const video = useRef(null)
+  const manualCode = useRef(null)
   const receive = useRef(onRead)
   const seen = useRef(false)
   const [error, setError] = useState('')
@@ -50,9 +51,8 @@ export default function BarcodeScanner({ onRead, onClose }) {
     }
   }, [])
 
-  function manual(event) {
-    event.preventDefault()
-    const code = new FormData(event.currentTarget).get('codigo').trim()
+  function manual() {
+    const code = manualCode.current.value.trim()
     if (code && !seen.current) {
       seen.current = true
       receive.current(code)
@@ -62,18 +62,19 @@ export default function BarcodeScanner({ onRead, onClose }) {
   return (
     <section className="border rounded-4 bg-white p-3 mb-3" aria-label="Escáner de códigos">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h2 className="h5 mb-0">Escanear código</h2>
-        <button className="btn btn-sm btn-outline-secondary" onClick={onClose}>Cerrar escáner</button>
+        <h2 className="h5 mb-0">{serial ? 'Escanear número de serie' : 'Escanear código'}</h2>
+        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>Cerrar escáner</button>
       </div>
       <video className="scanner-video" ref={video} playsInline muted aria-label="Vista previa de cámara" hidden={Boolean(error)} />
       {error && <p className="alert alert-warning mt-2" role="status">{error}</p>}
-      <form className="mt-3" onSubmit={manual}>
-        <label className="form-label" htmlFor="scanner-code">Código manual o lector USB</label>
+      <div className="mt-3">
+        <label className="form-label" htmlFor="scanner-code">{serial ? 'Serie manual o lector USB' : 'Código manual o lector USB'}</label>
         <div className="input-group">
-          <input className="form-control" id="scanner-code" name="codigo" maxLength={100} autoComplete="off" required />
-          <button className="btn btn-primary">Usar código</button>
+          <input className="form-control" id="scanner-code" ref={manualCode} maxLength={100} autoComplete="off"
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); manual() } }} />
+          <button type="button" className="btn btn-primary" onClick={manual}>Usar código</button>
         </div>
-      </form>
+      </div>
     </section>
   )
 }

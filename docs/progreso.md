@@ -20,3 +20,11 @@ Laravel 12, React 19, Vite, Bootstrap, estructura modular, ruta de salud y proxy
 - La migración quedó aplicada a PostgreSQL local. Una transacción revertida verificó JSONB, códigos textuales, stock inicial y el CHECK de precios. PHPUnit aprobó 22 pruebas con 167 aserciones. Vitest aprobó 13 pruebas y Vite compiló correctamente.
 - La comprobación HTTP a través de Vite confirmó la consulta autenticada, la descarga XLSX y CSV del administrador y el rechazo de exportación para el vendedor.
 - El inventario inicial se registrará mediante movimientos autorizados en la siguiente fase. El CRUD de catálogo protege el stock y el costo promedio frente a cambios directos.
+
+## Fase 4 · Proveedores, compras e inventario · 3 de diciembre de 2026
+
+- Proveedores con protección de registros vinculados. Recepción física por el vendedor y revisión financiera, confirmación y anulación por el administrador.
+- Inventario inicial manual y XLSX con vista previa, ajustes con motivo, valoración, series e historial inmutable. Las compras y operaciones de stock actualizan existencias y costos dentro de transacciones.
+- Dos migraciones aditivas aplicadas en PostgreSQL local, con siete migraciones en total. La prueba concurrente verificó una sola entrada para una confirmación duplicada, el stock y costo de compras paralelas, y el rechazo de una edición del historial.
+- PHPUnit aprobó 31 pruebas con 288 aserciones. Vitest aprobó 19 pruebas y Vite compiló. La comprobación HTTP verificó rutas, plantilla y permisos de los dos roles.
+- Queda pendiente comprobar cámara y lector USB físicos. El siguiente módulo previsto es el punto de venta, que deberá consumir las existencias y unidades mediante movimientos transaccionales.
