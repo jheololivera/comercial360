@@ -36,3 +36,11 @@ Laravel 12, React 19, Vite, Bootstrap, estructura modular, ruta de salud y proxy
 - Configuración del negocio y notas históricas A4 y térmicas de 58 u 80 mm. Las muestras ficticias se renderizaron y revisaron visualmente en los tres formatos.
 - La migración aditiva de ventas quedó aplicada a la instancia local. PHPUnit aprobó 39 pruebas con 395 aserciones. Vitest aprobó 25 pruebas y Vite compiló. La prueba concurrente de PostgreSQL verificó una sola salida para la misma serie y una sola venta por clave de confirmación. La comprobación HTTP verificó permisos y filtros.
 - Queda por comprobar el flujo con cámara, lector USB e impresora físicos, y el uso de compartir PDF en dispositivos compatibles.
+
+## Fase 6 · Dashboard y reportes comerciales · 4 de diciembre de 2026
+
+- Inicio del administrador con indicadores financieros del período, inventario actual, gráficos responsive y comparación con el intervalo anterior. Inicio del vendedor con ventas propias, alertas de stock y accesos operativos.
+- Reportes de ventas, rentabilidad, inventario, compras, cobros y reembolsos. Ventas exporta XLSX, CSV y PDF resumido. Inventario exporta XLSX y CSV. Los archivos respetan los filtros y requieren permiso de administrador.
+- PostgreSQL agrega las operaciones con precisión decimal. La rentabilidad usa los costos históricos y reconoce cada reversión en su fecha de anulación. Cobros registra los reembolsos en la fecha de confirmación. Los criterios y permisos están en [Dashboard y reportes](reportes.md).
+- Verificación previa con 39 pruebas de backend y 395 aserciones, 25 pruebas de frontend, compilación Vite y cinco comprobaciones PostgreSQL. Verificación final con 45 pruebas de backend y 494 aserciones, 30 pruebas de frontend y compilación Vite exitosa. PostgreSQL verificó las cinco comprobaciones anteriores y las agregaciones, filtros y agrupaciones de reportes en un esquema temporal. La migración de índices se aplicó al PostgreSQL local.
+- Las notas de prueba generaron páginas A4 de 595,28 × 841,89 puntos, térmicas de 58 mm con 164,409 puntos de ancho y térmicas de 80 mm con 226,772 puntos de ancho. La impresión física queda pendiente.

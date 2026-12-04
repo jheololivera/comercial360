@@ -62,4 +62,4 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Consulta [punto de venta y notas](docs/ventas.md), [compras e inventario](docs/inventario.md), [catálogo e importación](docs/catalogo.md), [autenticación](docs/auth.md), [modelo de datos](docs/database.md), [progreso](docs/progreso.md) y [reglas del repositorio](AGENTS.md).
+Consulta [dashboard y reportes](docs/reportes.md), [punto de venta y notas](docs/ventas.md), [compras e inventario](docs/inventario.md), [catálogo e importación](docs/catalogo.md), [autenticación](docs/auth.md), [modelo de datos](docs/database.md), [progreso](docs/progreso.md) y [reglas del repositorio](AGENTS.md).

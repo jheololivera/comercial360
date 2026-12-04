@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api, errorMessage } from './api'
 import VentaNota from './VentaNota'
 
 const date = new Intl.DateTimeFormat('es-BO', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/La_Paz' })
 
 export default function Ventas({ isAdmin }) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const ventaId = searchParams.get('venta')
+  const viewingDetail = /^[1-9]\d*$/.test(ventaId ?? '')
   const [filter, setFilter] = useState({ page: 1 })
   const [list, setList] = useState(null)
   const [selected, setSelected] = useState(null)
@@ -15,24 +19,31 @@ export default function Ventas({ isAdmin }) {
   const [revision, setRevision] = useState(0)
 
   useEffect(() => {
+    if (viewingDetail) return
     const request = new AbortController()
     api.get('/api/ventas', { params: filter, signal: request.signal })
       .then(({ data }) => { if (!request.signal.aborted) setList(data) })
       .catch((failure) => { if (!request.signal.aborted) setError(errorMessage(failure)) })
     return () => request.abort()
-  }, [filter, revision])
+  }, [filter, revision, viewingDetail])
 
-  async function open(item) {
-    setBusy(true)
+  useEffect(() => {
+    setSelected(null)
     setError('')
-    try {
-      const { data } = await api.get(`/api/ventas/${item.id}`)
-      setSelected(data.data)
-    } catch (failure) {
-      setError(errorMessage(failure))
-    } finally {
-      setBusy(false)
-    }
+    setAction('')
+    setShowNote(false)
+    if (!viewingDetail) return
+    const request = new AbortController()
+    api.get(`/api/ventas/${ventaId}`, { signal: request.signal })
+      .then(({ data }) => { if (!request.signal.aborted) setSelected(data.data) })
+      .catch((failure) => { if (!request.signal.aborted) setError(errorMessage(failure)) })
+    return () => request.abort()
+  }, [ventaId, viewingDetail])
+
+  function open(item) {
+    setSelected(null)
+    setError('')
+    setSearchParams({ venta: item.id })
   }
 
   async function submit(event) {
@@ -53,10 +64,11 @@ export default function Ventas({ isAdmin }) {
   return <>
     <div className="d-flex justify-content-between align-items-center mb-3 gap-2">
       <h1>Historial de ventas</h1>
-      {selected && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => { setSelected(null); setError(''); setAction(''); setShowNote(false) }}>Volver al historial</button>}
+      {ventaId && <button className="btn btn-outline-secondary" disabled={busy} onClick={() => { setSearchParams({}, { replace: true }); setSelected(null); setError(''); setAction(''); setShowNote(false) }}>Volver al historial</button>}
     </div>
     {error && <p className="alert alert-danger" role="alert">{error}</p>}
-    {!selected && <>
+    {!selected && viewingDetail && !error && <p role="status">Cargando venta…</p>}
+    {!selected && !viewingDetail && <>
       <form className="catalog-panel mb-3" onSubmit={(event) => {
         event.preventDefault()
         const values = Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value))

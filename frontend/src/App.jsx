@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router'
-import { checkHealth, currentUser, errorMessage, signOut, watchSession } from './api'
+import { currentUser, errorMessage, signOut, watchSession } from './api'
+import Dashboard from './Dashboard'
+import Reportes from './Reportes'
 import Login from './Login'
 import Products from './Products'
 import PuntoVenta from './PuntoVenta'
@@ -15,41 +17,6 @@ import Users from './Users'
 
 function Icon({ name }) {
   return <i className={`bi bi-${name}`} aria-hidden="true" />
-}
-
-function Home() {
-  const [status, setStatus] = useState('loading')
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const request = new AbortController()
-    checkHealth(request.signal).then(
-      () => { if (!request.signal.aborted) setStatus('ready') },
-      () => { if (!request.signal.aborted) setStatus('error') },
-    )
-    return () => request.abort()
-  }, [attempt])
-
-  function retry() {
-    setStatus('loading')
-    setAttempt((previous) => previous + 1)
-  }
-
-  return (
-    <>
-      <h1>Inicio</h1>
-      <section className="service-card bg-white border rounded-4 shadow-sm p-4 mt-4" aria-labelledby="service-title">
-        <div className="service-icon mb-3"><Icon name="activity" /></div>
-        <h2 className="h5" id="service-title">Conexión con la API</h2>
-        <p className="mb-0" role="status">
-          {status === 'loading' && <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Comprobando conexión…</>}
-          {status === 'ready' && <span className="text-success"><Icon name="check-circle" /> API disponible</span>}
-          {status === 'error' && <span className="text-danger"><Icon name="exclamation-circle" /> No se pudo conectar. Comprueba que Laravel esté en ejecución.</span>}
-        </p>
-        {status === 'error' && <button className="btn btn-outline-primary mt-3" onClick={retry}>Reintentar</button>}
-      </section>
-    </>
-  )
 }
 
 function Workspace({ user, onLogout, onAccountChange }) {
@@ -92,6 +59,7 @@ function Workspace({ user, onLogout, onAccountChange }) {
             ['/proveedores', 'Proveedores', 'truck'],
             ['/clientes', 'Clientes', 'people'],
             ['/negocio', 'Negocio', 'gear'],
+            ['/reportes', 'Reportes', 'bar-chart'],
           ].map(([path, title, icon]) => (
             <NavLink key={path} to={path} className="sidebar-link" aria-label={title} title={title} onClick={() => setMobileOpen(false)}>
               <Icon name={icon} /><span className="sidebar-label">{title}</span>
@@ -132,7 +100,8 @@ function Workspace({ user, onLogout, onAccountChange }) {
         <main className="content">
           {logoutError && <p className="alert alert-danger" role="alert">{logoutError}</p>}
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Dashboard key={user.id + ':' + user.role} isAdmin={isAdmin} />} />
+            <Route path="/reportes/:tipo?" element={isAdmin ? <Reportes /> : <Navigate to="/" replace />} />
             <Route path="/iniciar-sesion" element={<Navigate to="/" replace />} />
             <Route path="/usuarios" element={isAdmin ? <Users onAccountChange={onAccountChange} /> : <Navigate to="/" replace />} />
             <Route path="/productos" element={<Products isAdmin={isAdmin} />} />

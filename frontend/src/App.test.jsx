@@ -2,10 +2,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
-import { checkHealth, currentUser, listUsers, saveUser, signIn, signOut } from './api'
+import { api, currentUser, listUsers, saveUser, signIn, signOut } from './api'
 
 vi.mock('./api', () => ({
-  checkHealth: vi.fn(),
+  api: { get: vi.fn() },
   currentUser: vi.fn(),
   watchSession: () => () => {},
   signIn: vi.fn(),
@@ -20,7 +20,7 @@ const seller = { id: 2, name: 'Operador', email: 'venta@example.test', role: 'VE
 
 beforeEach(() => {
   currentUser.mockResolvedValue(admin)
-  checkHealth.mockResolvedValue(undefined)
+  api.get.mockResolvedValue({ data: null })
 })
 
 afterEach(() => {
@@ -32,12 +32,11 @@ function renderApp(path = '/') {
   render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 }
 
-test('comprueba la conexión y permite reintentar', async () => {
-  checkHealth.mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValueOnce()
+test('muestra errores del dashboard y permite reintentar', async () => {
+  api.get.mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValueOnce({ data: null })
   renderApp()
   fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
-  await screen.findByText('API disponible')
-  expect(checkHealth).toHaveBeenCalledTimes(2)
+  expect(api.get).toHaveBeenCalledTimes(2)
 })
 
 test('el menú de escritorio se puede plegar y expandir', async () => {
@@ -72,6 +71,15 @@ test('el vendedor carece del menú y la ruta de usuarios', async () => {
   await screen.findByRole('heading', { name: 'Inicio' })
   expect(screen.queryByRole('link', { name: 'Usuarios' })).toBeNull()
   expect(listUsers).not.toHaveBeenCalled()
+})
+
+test('el vendedor no accede a reportes por enlace directo', async () => {
+  currentUser.mockResolvedValue(seller)
+  renderApp('/reportes/rentabilidad')
+  await screen.findByRole('heading', { name: 'Inicio' })
+  expect(screen.queryByRole('link', { name: 'Reportes' })).toBeNull()
+  expect(api.get).toHaveBeenCalledWith('/api/dashboard/operativo', expect.anything())
+  expect(api.get).not.toHaveBeenCalledWith('/api/reportes/rentabilidad', expect.anything())
 })
 
 test('el administrador puede actualizar el estado de un usuario', async () => {

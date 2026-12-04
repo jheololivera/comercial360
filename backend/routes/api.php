@@ -9,9 +9,11 @@ use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\NegocioController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedoresController;
+use App\Http\Controllers\ReportesController;
 use App\Http\Controllers\TaxonomiaController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VentasController;
+use App\Http\Middleware\LeerReportes;
 use App\Http\Middleware\RequireActiveSession;
 use App\Models\Producto;
 use App\Models\User;
@@ -27,6 +29,14 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::middleware(['auth:sanctum', RequireActiveSession::class])->group(function () {
     Route::get('/auth/me', [AuthController::class, 'show']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/dashboard/operativo', [ReportesController::class, 'operativo'])->middleware(LeerReportes::class);
+    Route::can('manage', Venta::class)->group(function () {
+        Route::get('/dashboard', [ReportesController::class, 'dashboard'])->middleware(LeerReportes::class);
+        Route::get('/reportes/{tipo}', [ReportesController::class, 'index'])
+            ->whereIn('tipo', ['ventas', 'rentabilidad', 'inventario', 'compras', 'cobros'])->middleware(LeerReportes::class);
+        Route::get('/reportes/{tipo}/exportacion/{formato}', [ReportesController::class, 'exportar'])
+            ->whereIn('tipo', ['ventas', 'inventario'])->whereIn('formato', ['xlsx', 'csv', 'pdf']);
+    });
 
     Route::get('/users', [UserController::class, 'index'])->can('viewAny', User::class);
     Route::post('/users', [UserController::class, 'store'])->can('create', User::class);

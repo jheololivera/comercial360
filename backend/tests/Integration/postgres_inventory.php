@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Middleware\LeerReportes;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\MovimientoInventario;
@@ -11,8 +12,13 @@ use App\Models\Venta;
 use App\Services\GestionCompras;
 use App\Services\GestionVentas;
 use App\Services\Inventario;
+use App\Services\PeriodoReporte;
+use App\Services\ReporteCompras;
+use App\Services\ReporteExistencias;
+use App\Services\ReporteVentas;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -183,6 +189,34 @@ try {
         throw new RuntimeException('El doble envío no devolvió la misma venta: '.json_encode($result));
     }
     echo "PostgreSQL: dos confirmaciones de la misma clave devuelven la misma venta y descuentan stock una vez.\n";
+
+    $periodo = PeriodoReporte::desde([], 'hoy');
+    $reportes = app(ReporteVentas::class);
+    $respuesta = app(LeerReportes::class)->handle(Request::create('/api/dashboard'), function () use ($reportes, $periodo) {
+        if (DB::selectOne('SHOW transaction_isolation')->transaction_isolation !== 'repeatable read'
+            || DB::selectOne('SHOW transaction_read_only')->transaction_read_only !== 'on') {
+            throw new RuntimeException('Los reportes deben usar una instantánea de solo lectura.');
+        }
+
+        return response()->json($reportes->indicadores($periodo));
+    });
+    $totales = $respuesta->getData();
+    if ($totales->ventas !== 2 || (string) $totales->ingresos !== '40.00' || (string) $totales->costo !== '31.000000'
+        || (string) $totales->ganancia !== '9.000000' || (string) $totales->margen !== '22.50') {
+        throw new RuntimeException('Los totales y costos históricos de PostgreSQL no coinciden: '.json_encode($totales));
+    }
+    foreach (['periodo', 'vendedor', 'categoria', 'marca', 'producto', 'venta'] as $grupo) {
+        $reportes->rentabilidad($periodo, $grupo)->orderByDesc('ganancia')->paginate(20);
+    }
+    $filtros = ['producto' => 'SERIAL-TEST', 'cliente' => 'consumidor', 'metodo' => 'EFECTIVO', 'categoria_id' => $category->id];
+    $historial = $reportes->totalesHistorial($reportes->historial($periodo, $filtros));
+    $stock = app(ReporteExistencias::class)->inventario($periodo, ['disponibilidad' => 'rotacion'])->get();
+    $compras = app(ReporteCompras::class)->datos(PeriodoReporte::desde(['desde' => '2026-12-03', 'hasta' => '2026-12-03']), 1);
+    if ($historial->ventas !== 1 || (string) $reportes->cobros($periodo)['neto'] !== '40.00'
+        || $stock->count() !== 2 || $compras['totales']->compras !== 3) {
+        throw new RuntimeException('Falló la verificación de filtros, cobros, movimientos o compras en PostgreSQL.');
+    }
+    echo "PostgreSQL: agregaciones decimales, agrupaciones, filtros, cobros, inventario y compras verificados.\n";
 } finally {
     DB::purge('pgsql');
     config(['database.connections.pgsql' => $configuration]);
