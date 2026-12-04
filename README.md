@@ -1,10 +1,12 @@
 # Comercial360
 
-Sistema de gestión comercial para una tienda de electrodomésticos en Bolivia. Incluye una API Laravel 12, un frontend React 19 con Bootstrap y autenticación con gestión de usuarios.
+Sistema de gestión comercial para negocios en Bolivia. Incluye una API Laravel 12, un frontend React 19 con Bootstrap, gestión de usuarios y catálogo de productos.
 
 ## Arranque local en PowerShell
 
-Requisitos de desarrollo: PHP 8.2 con `pdo_pgsql`, Composer 2, PostgreSQL 16 y Node.js 22.12 o superior en la rama 22. Si PHP está instalado en XAMPP, agrega su directorio al PATH de la sesión con `$env:Path = "C:\xampp\php;$env:Path"`.
+Requisitos de desarrollo: PHP 8.2 con `pdo_pgsql`, `zip` y `gd`, Composer 2, PostgreSQL 16 y Node.js 22.12 o superior en la rama 22. Si PHP está instalado en XAMPP, agrega su directorio al PATH de la sesión con `$env:Path = "C:\xampp\php;$env:Path"`.
+
+En este equipo, activa ZIP y GD en la terminal de Laravel desde la raíz del repositorio con `$env:PHP_INI_SCAN_DIR = (Resolve-Path .local/php-conf).Path`. Para reproducir esa configuración en otra instalación de XAMPP, crea `.local/php-conf/catalog.ini` con una línea `extension=zip` y otra `extension=gd` para las extensiones que falten. Verifica con `php -m`.
 
 En el entorno configurado se usa una instancia independiente de PostgreSQL en `127.0.0.1:55432`, con los datos en `.local/postgres` y la configuración en `backend/.env`. Desde la raíz, comprueba que la instancia esté activa:
 
@@ -40,7 +42,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm.cmd run dev
 ```
 
-Abre [Comercial360](http://127.0.0.1:5173) e ingresa con una cuenta de desarrollo. El administrador accede a **Usuarios** para crear, editar, activar y desactivar cuentas. El vendedor puede abrir Inicio y cerrar sesión. Para comprobar la API directamente, ejecuta `Invoke-RestMethod http://127.0.0.1:5173/api/health`.
+Abre [Comercial360](http://127.0.0.1:5173) e ingresa con una cuenta de desarrollo. Como administrador, crea una categoría y una marca y luego registra un producto desde **Productos**. Desde su detalle puedes asociar un código y buscarlo por escaneo, lector USB o entrada manual. Como vendedor, comprueba que aparecen solo productos activos y que el detalle omite el costo. Para comprobar que la API responde, ejecuta `Invoke-RestMethod http://127.0.0.1:5173/api/health`.
 
 ### Cuentas de desarrollo
 
@@ -60,4 +62,4 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Consulta [autenticación](docs/auth.md), [modelo de datos](docs/database.md), [progreso](docs/progreso.md) y [reglas del repositorio](AGENTS.md).
+Consulta [catálogo e importación](docs/catalogo.md), [autenticación](docs/auth.md), [modelo de datos](docs/database.md), [progreso](docs/progreso.md) y [reglas del repositorio](AGENTS.md).

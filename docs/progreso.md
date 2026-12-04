@@ -11,3 +11,12 @@ Laravel 12, React 19, Vite, Bootstrap, estructura modular, ruta de salud y proxy
 - El frontend incluye ingreso, áreas protegidas, navegación por rol, gestión de usuarios y cierre de sesión.
 - PHPUnit pasó 11 pruebas con 67 aserciones. Vitest pasó 6 pruebas y Vite completó la compilación. La integración HTTP a través del proxy confirmó CSRF, permisos, revocación persistente, protección del último administrador y cierre de sesión.
 - Las credenciales generadas para las dos cuentas de desarrollo están en un archivo local excluido por Git. La configuración de cookies HTTPS y la creación inicial del administrador de producción se resolverán al preparar el despliegue.
+
+## Fase 3 · Productos y catálogo comercial · 3 de diciembre de 2026
+
+- Catálogo con productos, categorías, marcas, códigos de barras, características JSONB, búsqueda y filtros. El administrador edita productos y precios. El vendedor consulta productos activos con sus precios y disponibilidad.
+- Importación y exportación XLSX y CSV con Laravel Excel, plantilla descargable, vista previa por fila y confirmación transaccional. Los productos nuevos empiezan con stock y costo promedio en cero.
+- Escáner ZXing con entrada manual y compatibilidad con lectores USB que actúan como teclado. Pruebas simuladas cubren la supresión de lecturas repetidas y la liberación de la cámara. Queda por verificar con una cámara y un lector físicos.
+- La migración quedó aplicada a PostgreSQL local. Una transacción revertida verificó JSONB, códigos textuales, stock inicial y el CHECK de precios. PHPUnit aprobó 22 pruebas con 167 aserciones. Vitest aprobó 13 pruebas y Vite compiló correctamente.
+- La comprobación HTTP a través de Vite confirmó la consulta autenticada, la descarga XLSX y CSV del administrador y el rechazo de exportación para el vendedor.
+- El inventario inicial se registrará mediante movimientos autorizados en la siguiente fase. El CRUD de catálogo protege el stock y el costo promedio frente a cambios directos.

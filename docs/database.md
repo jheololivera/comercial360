@@ -2,6 +2,10 @@
 
 La fase 2 implementa `users` con la tabla de Laravel ya incluida en el proyecto. Corresponde a la entidad `usuarios` del modelo comercial. La migración agrega rol restringido a ADMINISTRADOR o VENDEDOR, estado activo, versión de sesión e índice por rol y estado. PostgreSQL aplica unicidad del correo también al comparar en minúsculas. La tabla `sessions` de Laravel guarda las sesiones y permite revocarlas por `user_id`.
 
+La fase 3 implementa `categorias`, `marcas`, `productos` y `codigos_barras`. Las categorías y marcas tienen un nombre normalizado único. Las claves foráneas impiden eliminar registros en uso. Los productos tienen SKU normalizado único, índices por categoría y marca y un índice compuesto para estado y orden de consulta. El código textual tiene unicidad global y la clave del producto está indexada. Los precios usan `numeric(14,2)` y el costo promedio `numeric(18,6)`. PostgreSQL valida precios y existencias mediante restricciones CHECK.
+
+Las características usan JSONB como objeto de pares nombre–valor. Esto permite reutilizar el catálogo en distintos rubros sin agregar columnas por categoría. La API valida hasta 30 pares, con nombres de hasta 80 caracteres y valores de texto de hasta 250. El catálogo muestra estas características en el detalle. Los filtros se aplican a campos relacionales y de disponibilidad.
+
 Este diseño guía las próximas migraciones. PostgreSQL es el motor de desarrollo y producción. Usa claves primarias bigint, claves foráneas indexadas en relaciones consultadas y borrado restringido para conservar historial. Usa `numeric(14,2)` para importes en BOB y una escala mayor para costos promedio antes del redondeo final. Usa cantidades enteras y restricciones CHECK para cantidades positivas, existencias no negativas y estados válidos. Guarda instantes en UTC con `timestamptz` y presenta fechas en America/La_Paz. Calcula períodos comerciales convirtiendo sus límites locales a UTC.
 
 | Tabla | Campos y restricciones previstos |
