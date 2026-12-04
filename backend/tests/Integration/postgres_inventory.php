@@ -7,11 +7,15 @@ use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use App\Models\Proveedor;
 use App\Models\User;
+use App\Models\Venta;
 use App\Services\GestionCompras;
+use App\Services\GestionVentas;
+use App\Services\Inventario;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
@@ -39,8 +43,14 @@ if (($argv[1] ?? null) === '--worker') {
     DB::select("SELECT set_config('application_name', ?, false)", [$argv[2].'_'.$argv[5]]);
     DB::statement("SET lock_timeout TO '12s'");
     try {
-        app(GestionCompras::class)->confirmar((int) $argv[3], (int) $argv[4]);
-        echo "confirmed\n";
+        $operation = json_decode($argv[3], true, flags: JSON_THROW_ON_ERROR);
+        if (is_array($operation)) {
+            $sale = app(GestionVentas::class)->vender($operation, User::findOrFail((int) $argv[4]));
+            echo "sale:{$sale->id}\n";
+        } else {
+            app(GestionCompras::class)->confirmar($operation, (int) $argv[4]);
+            echo "confirmed\n";
+        }
     } catch (ValidationException $error) {
         echo 'rejected: '.$error->getMessage()."\n";
     }
@@ -48,15 +58,15 @@ if (($argv[1] ?? null) === '--worker') {
     exit;
 }
 
-function race(string $schema, array $purchases, int $user, string $lockedTable, int $lockedId): array
+function race(string $schema, array $operations, int $user, string $lockedTable, int $lockedId): array
 {
     $workers = [];
     DB::beginTransaction();
     try {
         DB::table($lockedTable)->where('id', $lockedId)->lockForUpdate()->first();
-        foreach ($purchases as $index => $id) {
+        foreach ($operations as $index => $operation) {
             $process = proc_open(
-                [PHP_BINARY, __FILE__, '--worker', $schema, (string) $id, (string) $user, (string) $index],
+                [PHP_BINARY, __FILE__, '--worker', $schema, json_encode($operation, JSON_THROW_ON_ERROR), (string) $user, (string) $index],
                 [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
                 $pipes
             );
@@ -145,6 +155,34 @@ try {
         }
     }
     echo "PostgreSQL: el disparador rechazó la modificación de un movimiento confirmado.\n";
+
+    $serial = Producto::create([
+        'sku' => 'SERIAL-TEST', 'nombre' => 'Unidad de prueba', 'categoria_id' => $category->id, 'marca_id' => $brand->id,
+        'precio_venta' => 25, 'precio_minimo' => 15, 'requiere_serie' => true,
+    ]);
+    app(Inventario::class)->operacion([[
+        'producto_id' => $serial->id, 'cantidad' => 1, 'costo_unitario' => '8', 'series' => ['0001'],
+    ]], 'INVENTARIO_INICIAL', 'Prueba', $user->id);
+    $payload = [
+        'clave' => (string) Str::uuid(), 'lineas' => [['producto_id' => $serial->id, 'cantidad' => 1, 'precio_unitario' => '20', 'series' => ['0001']]],
+        'pago' => ['metodo' => 'EFECTIVO', 'recibido' => '30'],
+    ];
+    $result = race($schema, [$payload, array_replace($payload, ['clave' => (string) Str::uuid()])], $user->id, 'productos', $serial->id);
+    if (count(array_filter($result, fn ($item) => str_starts_with($item, 'sale:'))) !== 1
+        || count(array_filter($result, fn ($item) => str_starts_with($item, 'rejected:'))) !== 1
+        || $serial->refresh()->stock_actual !== 0 || Venta::count() !== 1) {
+        throw new RuntimeException('Dos ventas compitieron por la misma unidad: '.json_encode($result));
+    }
+    echo "PostgreSQL: dos ventas simultáneas de la misma serie registran una sola salida.\n";
+
+    $payload['clave'] = (string) Str::uuid();
+    $payload['lineas'] = [['producto_id' => $product->id, 'cantidad' => 1, 'precio_unitario' => '20']];
+    $result = race($schema, [$payload, $payload], $user->id, 'productos', $product->id);
+    if (! str_starts_with($result[0], 'sale:') || $result[0] !== $result[1]
+        || $product->refresh()->stock_actual !== 9 || Venta::count() !== 2) {
+        throw new RuntimeException('El doble envío no devolvió la misma venta: '.json_encode($result));
+    }
+    echo "PostgreSQL: dos confirmaciones de la misma clave devuelven la misma venta y descuentan stock una vez.\n";
 } finally {
     DB::purge('pgsql');
     config(['database.connections.pgsql' => $configuration]);

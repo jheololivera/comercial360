@@ -54,7 +54,7 @@ class InventarioController extends Controller
 
     public function units(Request $request)
     {
-        $data = $request->validate(['producto_id' => ['nullable', 'integer', 'min:1'], 'serie' => ['nullable', 'string', 'max:120']]);
+        $data = $request->validate(['producto_id' => ['nullable', 'integer', 'min:1'], 'serie' => ['nullable', 'string', 'max:120'], 'disponible' => ['nullable', 'boolean']]);
         $admin = $request->user()->can('manage', Producto::class);
         $fields = ['u.id', 'u.producto_id', 'p.nombre', 'p.sku', 'u.serie', 'u.estado', 'u.registrado_en'];
         if ($admin) {
@@ -63,6 +63,7 @@ class InventarioController extends Controller
 
         return DB::table('unidades_producto as u')->join('productos as p', 'p.id', '=', 'u.producto_id')
             ->when(! $admin, fn ($query) => $query->where('p.activo', true)->where('u.estado', 'DISPONIBLE'))
+            ->when($data['disponible'] ?? false, fn ($query) => $query->where('u.estado', 'DISPONIBLE'))
             ->when(isset($data['producto_id']), fn ($query) => $query->where('u.producto_id', $data['producto_id']))
             ->when(isset($data['serie']), fn ($query) => $query->where('u.serie', $data['serie']))
             ->latest('u.id')->paginate(25, $fields)->through($this->formatDate(...));

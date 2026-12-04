@@ -28,3 +28,11 @@ Laravel 12, React 19, Vite, Bootstrap, estructura modular, ruta de salud y proxy
 - Dos migraciones aditivas aplicadas en PostgreSQL local, con siete migraciones en total. La prueba concurrente verificó una sola entrada para una confirmación duplicada, el stock y costo de compras paralelas, y el rechazo de una edición del historial.
 - PHPUnit aprobó 31 pruebas con 288 aserciones. Vitest aprobó 19 pruebas y Vite compiló. La comprobación HTTP verificó rutas, plantilla y permisos de los dos roles.
 - Queda pendiente comprobar cámara y lector USB físicos. El siguiente módulo previsto es el punto de venta, que deberá consumir las existencias y unidades mediante movimientos transaccionales.
+
+## Fase 5 · Clientes, punto de venta y notas · 3 de diciembre de 2026
+
+- Clientes, registro rápido desde el carrito, precios negociables, efectivo con cambio y QR con confirmación manual. La venta registra pago y descuenta existencias y series en la misma transacción.
+- Historial por rol, anulación compensatoria y registro separado del reembolso efectuado. El vendedor consulta sus propias ventas sin costos ni ganancias.
+- Configuración del negocio y notas históricas A4 y térmicas de 58 u 80 mm. Las muestras ficticias se renderizaron y revisaron visualmente en los tres formatos.
+- La migración aditiva de ventas quedó aplicada a la instancia local. PHPUnit aprobó 39 pruebas con 395 aserciones. Vitest aprobó 25 pruebas y Vite compiló. La prueba concurrente de PostgreSQL verificó una sola salida para la misma serie y una sola venta por clave de confirmación. La comprobación HTTP verificó permisos y filtros.
+- Queda por comprobar el flujo con cámara, lector USB e impresora físicos, y el uso de compartir PDF en dispositivos compatibles.

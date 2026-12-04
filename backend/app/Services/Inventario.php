@@ -64,7 +64,7 @@ class Inventario
 
     public function entrada(Producto $producto, array $linea, string $tipo, string $motivo, int $usuario, ?int $detalle = null, ?string $referencia = null): void
     {
-        if (! $producto->activo) {
+        if (! $producto->activo && $tipo !== 'ANULACION_VENTA') {
             $this->error($producto, 'El producto está inactivo.');
         }
 
@@ -103,7 +103,7 @@ class Inventario
         $producto->save();
     }
 
-    public function salida(Producto $producto, array $linea, string $tipo, string $motivo, int $usuario, ?int $detalle = null, ?string $referencia = null): void
+    public function salida(Producto $producto, array $linea, string $tipo, string $motivo, int $usuario, ?int $detalle = null, ?string $referencia = null): Collection
     {
         $this->consistenciaSerial($producto);
         $this->validarSeries($producto, $linea, true);
@@ -112,11 +112,12 @@ class Inventario
             $this->error($producto, 'La salida dejaría stock negativo.');
         }
 
+        $unidades = collect();
         if ($producto->requiere_serie) {
             $unidades = UnidadProducto::where('producto_id', $producto->id)
                 ->whereIn('serie', $linea['series'])->orderBy('id')->lockForUpdate()->get();
             foreach ($unidades as $unidad) {
-                $unidad->update(['estado' => 'BAJA']);
+                $unidad->update(['estado' => $tipo === 'SALIDA_VENTA' ? 'VENDIDA' : 'BAJA']);
                 $this->movimiento($producto, -1, $tipo, $motivo, $usuario, $unidad->id, $detalle, $referencia);
             }
         } else {
@@ -126,6 +127,29 @@ class Inventario
             }
         }
 
+        $producto->save();
+
+        return $unidades;
+    }
+
+    public function devolverVenta(Producto $producto, array $linea, array $ids, int $usuario, string $referencia): void
+    {
+        if (! $producto->requiere_serie) {
+            $this->entrada($producto, $linea, 'ANULACION_VENTA', 'Anulación de venta', $usuario, referencia: $referencia);
+
+            return;
+        }
+
+        $this->consistenciaSerial($producto);
+        $unidades = UnidadProducto::where('producto_id', $producto->id)->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+        if ($unidades->count() !== $linea['cantidad'] || $unidades->contains(fn ($unidad) => $unidad->estado !== 'VENDIDA')
+            || $producto->stock_actual + $unidades->count() > 2147483647) {
+            $this->error($producto, 'No se pueden restaurar todas las unidades de la venta.');
+        }
+        foreach ($unidades as $unidad) {
+            $unidad->update(['estado' => 'DISPONIBLE']);
+            $this->movimiento($producto, 1, 'ANULACION_VENTA', 'Anulación de venta', $usuario, $unidad->id, null, $referencia);
+        }
         $producto->save();
     }
 

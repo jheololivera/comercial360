@@ -2,16 +2,20 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogoArchivoController;
+use App\Http\Controllers\ClientesController;
 use App\Http\Controllers\ComprasController;
 use App\Http\Controllers\InventarioArchivoController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\NegocioController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedoresController;
 use App\Http\Controllers\TaxonomiaController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VentasController;
 use App\Http\Middleware\RequireActiveSession;
 use App\Models\Producto;
 use App\Models\User;
+use App\Models\Venta;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
@@ -27,6 +31,21 @@ Route::middleware(['auth:sanctum', RequireActiveSession::class])->group(function
     Route::get('/users', [UserController::class, 'index'])->can('viewAny', User::class);
     Route::post('/users', [UserController::class, 'store'])->can('create', User::class);
     Route::patch('/users/{user}', [UserController::class, 'update'])->can('update', 'user');
+
+    Route::get('/clientes', [ClientesController::class, 'index']);
+    Route::post('/clientes', [ClientesController::class, 'store']);
+    Route::patch('/clientes/{cliente}', [ClientesController::class, 'update'])->can('manage', Venta::class)->whereNumber('cliente');
+    Route::get('/negocio/moneda', [NegocioController::class, 'currency']);
+    Route::get('/ventas', [VentasController::class, 'index']);
+    Route::post('/ventas', [VentasController::class, 'store']);
+    Route::get('/ventas/{venta}', [VentasController::class, 'show'])->whereNumber('venta');
+    Route::get('/ventas/{venta}/nota', [VentasController::class, 'note'])->whereNumber('venta');
+    Route::can('manage', Venta::class)->group(function () {
+        Route::get('/negocio', [NegocioController::class, 'show']);
+        Route::post('/negocio', [NegocioController::class, 'update']);
+        Route::post('/ventas/{venta}/anular', [VentasController::class, 'cancel'])->whereNumber('venta');
+        Route::post('/ventas/{venta}/reembolso', [VentasController::class, 'refund'])->whereNumber('venta');
+    });
 
     Route::get('/compras', [ComprasController::class, 'index']);
     Route::get('/compras/{id}', [ComprasController::class, 'show'])->whereNumber('id');
